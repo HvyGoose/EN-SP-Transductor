@@ -1,7 +1,4 @@
-const CACHE_NAME = 'translator-v2';
-// The service worker only controls URLs under its registration scope, so
-// prefix all shell URLs with that scope's base path (e.g. /EN-SP-Transductor).
-const BASE = self.registration.scope.replace(/\/$/, '');
+const CACHE_NAME = 'translator-v4';
 const APP_SHELL_URLS = [
   '/',
   '/index.html',
@@ -10,17 +7,17 @@ const APP_SHELL_URLS = [
   '/phrasebook.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png'
-].map((p) => BASE + p);
+];
 
-const APP_SHELL_FALLBACK = BASE + '/';
+const STATIC_EXTENSIONS = /\.(js|css|png|jpg|jpeg|svg|gif|webp|woff|woff2|ttf|otf|eot|ico|json)$/i;
 
 const isSameOriginRequest = (requestUrl) => new URL(requestUrl).origin === self.location.origin;
 
 const isStaticAssetRequest = (requestUrl) => {
   const url = new URL(requestUrl);
-  const path = url.pathname.startsWith(BASE) ? url.pathname.slice(BASE.length) : null;
-  if (!path) return false;
-  return path.startsWith('/icons/') || ['/manifest.json', '/guide.html', '/phrasebook.json'].includes(path);
+  return url.pathname.startsWith('/icons/') || 
+         url.pathname.startsWith('/static/') ||
+         STATIC_EXTENSIONS.test(url.pathname);
 };
 
 const cacheFirst = async (request) => {
@@ -29,13 +26,17 @@ const cacheFirst = async (request) => {
     return cachedResponse;
   }
 
-  const networkResponse = await fetch(request);
-  if (networkResponse && networkResponse.status === 200) {
-    const responseToCache = networkResponse.clone();
-    const cache = await caches.open(CACHE_NAME);
-    cache.put(request, responseToCache);
+  try {
+    const networkResponse = await fetch(request);
+    if (networkResponse && networkResponse.status === 200) {
+      const responseToCache = networkResponse.clone();
+      const cache = await caches.open(CACHE_NAME);
+      await cache.put(request, responseToCache);
+    }
+    return networkResponse;
+  } catch (error) {
+    return new Response('Offline — asset unavailable', { status: 503, statusText: 'Service Unavailable' });
   }
-  return networkResponse;
 };
 
 const networkFirstNavigation = async (request) => {
@@ -43,7 +44,7 @@ const networkFirstNavigation = async (request) => {
     const networkResponse = await fetch(request);
     if (networkResponse && networkResponse.status === 200) {
       const cache = await caches.open(CACHE_NAME);
-      cache.put(request, networkResponse.clone());
+      await cache.put(request, networkResponse.clone());
     }
     return networkResponse;
   } catch (error) {
@@ -51,13 +52,15 @@ const networkFirstNavigation = async (request) => {
     if (fallbackResponse) {
       return fallbackResponse;
     }
-    return caches.match(APP_SHELL_FALLBACK);
+    return caches.match('/');
   }
 };
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL_URLS)).catch(() => undefined)
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(APP_SHELL_URLS);
+    }).catch(() => undefined)
   );
   self.skipWaiting();
 });
@@ -68,7 +71,6 @@ self.addEventListener('activate', (event) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
           if (cacheName !== CACHE_NAME) {
-            console.log('Deleting old cache:', cacheName);
             return caches.delete(cacheName);
           }
         })

@@ -1,13 +1,13 @@
 {
   "files": {
-    "main.css": "https://nofrillstranslator.com/static/css/main.1313553b.css",
-    "main.js": "https://nofrillstranslator.com/static/js/main.999a3f1d.js",
-    "index.html": "https://nofrillstranslator.com/index.html",
-    "main.1313553b.css.map": "https://nofrillstranslator.com/static/css/main.1313553b.css.map",
-    "main.999a3f1d.js.map": "https://nofrillstranslator.com/static/js/main.999a3f1d.js.map"
+    "main.css": "./static/css/main.d804f647.css",
+    "main.js": "./static/js/main.ebd73324.js",
+    "index.html": "./index.html",
+    "main.d804f647.css.map": "./static/css/main.d804f647.css.map",
+    "main.ebd73324.js.map": "./static/js/main.ebd73324.js.map"
   },
   "entrypoints": [
-    "static/css/main.1313553b.css",
-    "static/js/main.999a3f1d.js"
+    "static/css/main.d804f647.css",
+    "static/js/main.ebd73324.js"
   ]
 }
